@@ -2,7 +2,8 @@
 const { Plugin, PluginSettingTab, Setting } = require('obsidian');
 
 const DEFAULT_SETTINGS = {
-    baseURL: 'https://francisfontaine.com/n/'
+    baseURL: 'https://francisfontaine.com/',
+    noPermalinkSuffix: 'n/'
 };
 
 class LivePlugin extends Plugin {
@@ -48,14 +49,15 @@ class LivePlugin extends Plugin {
             const frontmatter = fileCache?.frontmatter;
             const permalink = frontmatter?.permalink;
 
-            let slug;
+            let publicURL;
             if (permalink) {
-                slug = this.slugify(permalink);
+                const slug = this.slugify(permalink);
+                publicURL = `${this.settings.baseURL}${slug}`;
             } else {
-                slug = this.slugify(activeFile.basename);
+                const slug = this.slugify(activeFile.basename);
+                publicURL = `${this.settings.baseURL}${this.settings.noPermalinkSuffix}${slug}`;
             }
 
-            const publicURL = `${this.settings.baseURL}${slug}`;
             window.open(publicURL, '_blank');
         }
     }
@@ -82,6 +84,17 @@ class LiveSettingTab extends PluginSettingTab {
                 .setValue(this.plugin.settings.baseURL)
                 .onChange(async (value) => {
                     this.plugin.settings.baseURL = value;
+                    await this.plugin.saveSettings();
+                }));
+
+        new Setting(containerEl)
+            .setName('No permalink suffix')
+            .setDesc('The suffix to add to the URL when there is no permalink frontmatter.')
+            .addText(text => text
+                .setPlaceholder('n/')
+                .setValue(this.plugin.settings.noPermalinkSuffix)
+                .onChange(async (value) => {
+                    this.plugin.settings.noPermalinkSuffix = value;
                     await this.plugin.saveSettings();
                 }));
     }
